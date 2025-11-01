@@ -1,0 +1,1919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tetris</title>
+    <script src="https://cdn.jsdelivr.net/npm/animejs@3.2.1/lib/anime.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: #000;
+            font-family: 'Arial', sans-serif;
+        }
+        canvas {
+            border: 2px solid #333;
+        }
+        
+        #menu-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        
+        .menu-container {
+            text-align: center;
+            color: #fff;
+        }
+        
+        .menu-title {
+            font-size: 60px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #ff0080, #ff8c00, #40e0d0);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 30px rgba(255, 0, 128, 0.5);
+            opacity: 0;
+        }
+        
+        .menu-subtitle {
+            font-size: 20px;
+            color: #888;
+            margin-bottom: 50px;
+            opacity: 0;
+        }
+        
+        .highscore-container {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            font-size: 16px;
+            color: #4facfe;
+            padding: 10px 20px;
+            background: rgba(79, 172, 254, 0.1);
+            border: 2px solid #4facfe;
+            border-radius: 10px;
+            opacity: 0;
+            z-index: 1001;
+        }
+        
+        .highscore-label {
+            color: #888;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        
+        .highscore-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #4facfe;
+            text-shadow: 0 0 10px rgba(79, 172, 254, 0.5);
+        }
+        
+        .creator-tag {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            font-size: 14px;
+            color: #888;
+            font-family: monospace;
+            z-index: 1001;
+            text-align: right;
+        }
+        
+        .gun-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+            z-index: 2000;
+            display: none;
+            pointer-events: none;
+        }
+        
+        .gun-overlay.active {
+            display: block;
+            pointer-events: all;
+        }
+        
+        .gun-container {
+            position: fixed;
+            bottom: -200px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 150px;
+            height: 180px;
+            z-index: 2100;
+            transition: bottom 0.3s ease;
+        }
+        
+        .gun-container.active {
+            bottom: 20px;
+        }
+        
+        .gun-image {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        
+        .crosshair {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            pointer-events: none;
+            transform: translate(-50%, -50%);
+            z-index: 2001;
+            display: none;
+        }
+        
+        .gun-overlay.active .crosshair {
+            display: block;
+        }
+        
+        .crosshair::before,
+        .crosshair::after {
+            content: '';
+            position: absolute;
+            background: #ff0000;
+            box-shadow: 0 0 10px #ff0000;
+            transition: background 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .crosshair.grenade::before,
+        .crosshair.grenade::after {
+            background: #00ff00;
+            box-shadow: 0 0 10px #00ff00;
+        }
+        
+        .crosshair::before {
+            width: 2px;
+            height: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        
+        .crosshair::after {
+            height: 2px;
+            width: 100%;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+        
+        .ammo-counter {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            font-size: 24px;
+            font-weight: bold;
+            color: #ff8c00;
+            font-family: monospace;
+            z-index: 1001;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px 25px;
+            border-radius: 10px;
+            border: 2px solid #ff8c00;
+            text-shadow: 0 0 10px rgba(255, 140, 0, 0.8);
+        }
+        
+        .ammo-label {
+            font-size: 12px;
+            color: #888;
+            display: block;
+            margin-bottom: 5px;
+        }
+        
+        .grenade-counter {
+            position: fixed;
+            bottom: 120px;
+            right: 30px;
+            font-size: 24px;
+            font-weight: bold;
+            color: #00ff00;
+            font-family: monospace;
+            z-index: 1001;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px 25px;
+            border-radius: 10px;
+            border: 2px solid #00ff00;
+            text-shadow: 0 0 10px rgba(0, 255, 0, 0.8);
+        }
+        
+        .grenade-label {
+            font-size: 12px;
+            color: #888;
+            display: block;
+            margin-bottom: 5px;
+        }
+        
+        .menu-button {
+            display: block;
+            width: 250px;
+            margin: 15px auto;
+            padding: 15px 30px;
+            font-size: 20px;
+            font-weight: bold;
+            color: #fff;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+            opacity: 0;
+        }
+        
+        .menu-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+        
+        .menu-button:active {
+            transform: translateY(-1px);
+        }
+        
+        .menu-button.play {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            box-shadow: 0 4px 15px rgba(240, 147, 251, 0.4);
+        }
+        
+        .menu-button.play:hover {
+            box-shadow: 0 6px 20px rgba(240, 147, 251, 0.6);
+        }
+        
+        .menu-button.settings {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            box-shadow: 0 4px 15px rgba(79, 172, 254, 0.4);
+        }
+        
+        .menu-button.settings:hover {
+            box-shadow: 0 6px 20px rgba(79, 172, 254, 0.6);
+        }
+        
+        .menu-button.quit {
+            background: linear-gradient(135deg, #ff6b6b 0%, #c92a2a 100%);
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.4);
+        }
+        
+        .menu-button.quit:hover {
+            box-shadow: 0 6px 20px rgba(255, 107, 107, 0.6);
+        }
+        
+        #settings-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+        
+        .settings-container {
+            background: #1a1a1a;
+            padding: 40px;
+            border-radius: 15px;
+            max-width: 500px;
+            color: #fff;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);
+        }
+        
+        .settings-title {
+            font-size: 32px;
+            margin-bottom: 30px;
+            text-align: center;
+            color: #4facfe;
+        }
+        
+        .control-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid #333;
+            opacity: 0;
+        }
+        
+        .control-key {
+            color: #4facfe;
+            font-weight: bold;
+        }
+        
+        .close-button {
+            display: block;
+            width: 150px;
+            margin: 30px auto 0;
+            padding: 12px 24px;
+            font-size: 16px;
+            font-weight: bold;
+            color: #fff;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .close-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.6);
+        }
+        
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="game"></canvas>
+    
+    <!-- Creator Tag (always visible) -->
+    <div class="creator-tag">Tate Singleton<br>781513</div>
+    
+    <!-- High Score (always visible, top left) -->
+    <div class="highscore-container">
+        <div class="highscore-label">High Score</div>
+        <div class="highscore-value" id="highscore-display">0</div>
+    </div>
+    
+    <!-- Ammo Counter -->
+    <div class="ammo-counter" id="ammo-counter">
+        <span class="ammo-label">AMMO</span>
+        <span id="ammo-value">0</span>
+    </div>
+    
+    <!-- Grenade Counter -->
+    <div class="grenade-counter" id="grenade-counter">
+        <span class="grenade-label">GRENADES</span>
+        <span id="grenade-value">0</span>
+    </div>
+    
+    <!-- Gun Overlay (for crosshair and clicking) -->
+    <div class="gun-overlay" id="gun-overlay">
+        <div class="crosshair" id="crosshair"></div>
+    </div>
+    
+    <!-- Gun Container (fixed at bottom center) -->
+    <div class="gun-container" id="gun-container">
+        <img class="gun-image" src="gubn.png" alt="gun">
+    </div>
+    
+    <!-- Main Menu -->
+    <div id="menu-overlay">
+        <div class="menu-container">
+            <h1 class="menu-title">TETRIS</h1>
+            <p class="menu-subtitle">with guns</p>
+            <button class="menu-button play" id="play-button">PLAY</button>
+            <button class="menu-button settings" id="settings-button">SETTINGS</button>
+            <button class="menu-button quit" id="quit-button">QUIT</button>
+        </div>
+    </div>
+    
+    <!-- Settings Modal -->
+    <div id="settings-modal">
+        <div class="settings-container">
+            <h2 class="settings-title">CONTROLS</h2>
+            <div class="control-item">
+                <span>Move Left</span>
+                <span class="control-key">← LEFT ARROW</span>
+            </div>
+            <div class="control-item">
+                <span>Move Right</span>
+                <span class="control-key">→ RIGHT ARROW</span>
+            </div>
+            <div class="control-item">
+                <span>Soft Drop</span>
+                <span class="control-key">↓ DOWN ARROW</span>
+            </div>
+            <div class="control-item">
+                <span>Rotate</span>
+                <span class="control-key">↑ UP ARROW</span>
+            </div>
+            <div class="control-item">
+                <span>Hard Drop</span>
+                <span class="control-key">SPACE</span>
+            </div>
+            <div class="control-item">
+                <span>Hold Piece</span>
+                <span class="control-key">C</span>
+            </div>
+            <div class="control-item">
+                <span>Gun Mode (Toggle)</span>
+                <span class="control-key">X</span>
+            </div>
+            <div class="control-item">
+                <span>Grenade Mode (Toggle)</span>
+                <span class="control-key">Z</span>
+            </div>
+            <button class="close-button" id="close-settings">CLOSE</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('game');
+        const ctx = canvas.getContext('2d');
+
+        const COLS = 10;
+        const ROWS = 20;
+        const BLOCK = 30;
+        const SIDEBAR = 200;
+        
+        canvas.width = COLS * BLOCK + SIDEBAR;
+        canvas.height = ROWS * BLOCK;
+
+        const shapes = {
+            I: [[1,1,1,1]],
+            O: [[1,1],[1,1]],
+            T: [[0,1,0],[1,1,1]],
+            S: [[0,1,1],[1,1,0]],
+            Z: [[1,1,0],[0,1,1]],
+            J: [[1,0,0],[1,1,1]],
+            L: [[0,0,1],[1,1,1]]
+        };
+
+        const colors = {
+            I: '#0ff',
+            O: '#ff0',
+            T: '#f0f',
+            S: '#0f0',
+            Z: '#f00',
+            J: '#00f',
+            L: '#fa0'
+        };
+
+        let board = Array(ROWS).fill().map(() => Array(COLS).fill(0));
+        let score = 0;
+        let lines = 0;
+        let level = 1;
+        let current = null;
+        let next = null;
+        let hold = null;
+        let canHold = true;
+        let dropTime = 0;
+        let dropInterval = 1000;
+        let gameOver = false;
+        let gameStarted = false;
+        let highScore = parseInt(localStorage.getItem('tetrisHighScore')) || 0;
+        let isAnimatingLineClear = false;
+        let animationPauseTime = 0;
+        let ammo = 0;
+        let gunMode = false;
+        let grenadeMode = false;
+        let grenades = 0;
+        let mouseX = 0;
+        let mouseY = 0;
+        
+        // Load sounds
+        const cockSound = new Audio('sounds/cock.mp3');
+        const shootSound = new Audio('sounds/shoot.mp3');
+        const fireSound = new Audio('sounds/fire.mp3');
+        const explodeSound = new Audio('sounds/explode.mp3');
+        cockSound.volume = 0.7;
+        shootSound.volume = 0.5;
+        fireSound.volume = 0.6;
+        explodeSound.volume = 0.7;
+
+        function updateHighScore() {
+            if (score > highScore) {
+                const oldHighScore = highScore;
+                highScore = score;
+                localStorage.setItem('tetrisHighScore', highScore);
+                
+                // Animate the highscore update on menu
+                anime({
+                    targets: '#highscore-display',
+                    innerHTML: [oldHighScore, highScore],
+                    round: 1,
+                    duration: 1000,
+                    easing: 'easeOutExpo'
+                });
+                
+                // Celebration animation for new high score
+                anime({
+                    targets: '.highscore-container',
+                    scale: [1, 1.2, 1],
+                    duration: 800,
+                    easing: 'easeOutElastic(1, .5)'
+                });
+                
+                anime({
+                    targets: '.highscore-value',
+                    color: ['#4facfe', '#f5576c', '#4facfe'],
+                    duration: 2000,
+                    easing: 'easeInOutQuad'
+                });
+            }
+        }
+
+        function newPiece() {
+            const types = Object.keys(shapes);
+            const type = next || types[Math.floor(Math.random() * types.length)];
+            next = types[Math.floor(Math.random() * types.length)];
+            
+            current = {
+                shape: shapes[type],
+                color: colors[type],
+                type: type,
+                x: Math.floor(COLS / 2) - Math.floor(shapes[type][0].length / 2),
+                y: 0
+            };
+            
+            if (collide()) {
+                gameOver = true;
+                updateHighScore();
+                showGameOverScreen();
+            }
+            canHold = true;
+        }
+        
+        function showGameOverScreen() {
+            // Create animated game over overlay
+            const gameOverDiv = document.createElement('div');
+            gameOverDiv.id = 'game-over-overlay';
+            gameOverDiv.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0, 0, 0, 0);
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                align-items: center;
+                z-index: 2500;
+                pointer-events: none;
+            `;
+            
+            // Game Over text
+            const gameOverText = document.createElement('div');
+            gameOverText.textContent = 'GAME OVER';
+            gameOverText.style.cssText = `
+                font-size: 72px;
+                font-weight: bold;
+                color: #f5576c;
+                opacity: 0;
+                text-shadow: 0 0 30px rgba(245, 87, 108, 1);
+                margin-bottom: 30px;
+            `;
+            
+            // Stats container
+            const statsDiv = document.createElement('div');
+            statsDiv.style.cssText = `
+                opacity: 0;
+                text-align: center;
+            `;
+            
+            const scoreText = document.createElement('div');
+            scoreText.textContent = `Score: ${score}`;
+            scoreText.style.cssText = `
+                font-size: 28px;
+                color: #4facfe;
+                margin: 10px 0;
+            `;
+            
+            const levelText = document.createElement('div');
+            levelText.textContent = `Level: ${level}`;
+            levelText.style.cssText = `
+                font-size: 24px;
+                color: #f093fb;
+                margin: 10px 0;
+            `;
+            
+            const linesText = document.createElement('div');
+            linesText.textContent = `Lines: ${lines}`;
+            linesText.style.cssText = `
+                font-size: 24px;
+                color: #ff8c00;
+                margin: 10px 0;
+            `;
+            
+            const highScoreText = document.createElement('div');
+            if (score === highScore && score > 0) {
+                highScoreText.textContent = '★ NEW HIGH SCORE! ★';
+                highScoreText.style.cssText = `
+                    font-size: 32px;
+                    font-weight: bold;
+                    color: #f5576c;
+                    margin-top: 20px;
+                    text-shadow: 0 0 20px rgba(245, 87, 108, 1);
+                `;
+            } else {
+                highScoreText.textContent = `High Score: ${highScore}`;
+                highScoreText.style.cssText = `
+                    font-size: 20px;
+                    color: #888;
+                    margin-top: 20px;
+                `;
+            }
+            
+            const instructionText = document.createElement('div');
+            instructionText.textContent = 'Press ESC to return to menu';
+            instructionText.style.cssText = `
+                font-size: 16px;
+                color: #666;
+                margin-top: 30px;
+                opacity: 0;
+            `;
+            
+            statsDiv.appendChild(scoreText);
+            statsDiv.appendChild(levelText);
+            statsDiv.appendChild(linesText);
+            statsDiv.appendChild(highScoreText);
+            statsDiv.appendChild(instructionText);
+            
+            gameOverDiv.appendChild(gameOverText);
+            gameOverDiv.appendChild(statsDiv);
+            document.body.appendChild(gameOverDiv);
+            
+            // Animate everything
+            anime({
+                targets: gameOverDiv,
+                background: ['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0.95)'],
+                duration: 500,
+                easing: 'easeOutQuad'
+            });
+            
+            anime({
+                targets: gameOverText,
+                opacity: [0, 1],
+                scale: [0.5, 1.2, 1],
+                rotate: [0, 360],
+                duration: 1500,
+                delay: 300,
+                easing: 'easeOutElastic(1, .6)'
+            });
+            
+            anime({
+                targets: statsDiv,
+                opacity: [0, 1],
+                translateY: [30, 0],
+                duration: 800,
+                delay: 1000,
+                easing: 'easeOutExpo'
+            });
+            
+            anime({
+                targets: instructionText,
+                opacity: [0, 1],
+                duration: 600,
+                delay: 1800,
+                easing: 'easeOutQuad'
+            });
+            
+            // Pulsing glow effect on "NEW HIGH SCORE"
+            if (score === highScore && score > 0) {
+                setInterval(() => {
+                    if (gameOver) {
+                        anime({
+                            targets: highScoreText,
+                            scale: [1, 1.1, 1],
+                            duration: 1000,
+                            easing: 'easeInOutQuad'
+                        });
+                    }
+                }, 1500);
+            }
+        }
+
+        function rotate(shape, dir) {
+            const h = shape.length;
+            const w = shape[0].length;
+            const rotated = Array(w).fill().map(() => Array(h).fill(0));
+            
+            for (let y = 0; y < h; y++) {
+                for (let x = 0; x < w; x++) {
+                    if (dir > 0) {
+                        rotated[x][h - 1 - y] = shape[y][x];
+                    } else {
+                        rotated[w - 1 - x][y] = shape[y][x];
+                    }
+                }
+            }
+            return rotated;
+        }
+
+        function collide(offsetX = 0, offsetY = 0, shape = current.shape) {
+            for (let y = 0; y < shape.length; y++) {
+                for (let x = 0; x < shape[y].length; x++) {
+                    if (shape[y][x]) {
+                        const newX = current.x + x + offsetX;
+                        const newY = current.y + y + offsetY;
+                        if (newX < 0 || newX >= COLS || newY >= ROWS) return true;
+                        if (newY >= 0 && board[newY][newX]) return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        function merge() {
+            for (let y = 0; y < current.shape.length; y++) {
+                for (let x = 0; x < current.shape[y].length; x++) {
+                    if (current.shape[y][x]) {
+                        if (current.y + y >= 0) {
+                            board[current.y + y][current.x + x] = current.color;
+                        }
+                    }
+                }
+            }
+        }
+
+        function clearLines() {
+            // Find lines to clear
+            let linesToClear = [];
+            for (let y = ROWS - 1; y >= 0; y--) {
+                if (board[y].every(cell => cell !== 0)) {
+                    linesToClear.push(y);
+                }
+            }
+            
+            if (linesToClear.length > 0) {
+                // Add ammo based on lines cleared (reduced amount)
+                ammo += linesToClear.length * 3; // 3 ammo per line
+                document.getElementById('ammo-value').textContent = ammo;
+                
+                // Add grenades (1 per 2 lines cleared)
+                if (linesToClear.length >= 2) {
+                    grenades += Math.floor(linesToClear.length / 2);
+                    document.getElementById('grenade-value').textContent = grenades;
+                    
+                    // Animate grenade counter
+                    anime({
+                        targets: '#grenade-counter',
+                        scale: [1, 1.2, 1],
+                        duration: 300,
+                        easing: 'easeOutElastic(1, .6)'
+                    });
+                }
+                
+                // Animate ammo counter
+                anime({
+                    targets: '#ammo-counter',
+                    scale: [1, 1.2, 1],
+                    duration: 300,
+                    easing: 'easeOutElastic(1, .6)'
+                });
+                
+                // Play animation without pausing game
+                animateLineClear(linesToClear);
+            }
+        }
+
+        function animateLineClear(linesToClear) {
+            const cleared = linesToClear.length;
+            
+            // Show combo text based on lines cleared
+            const comboTexts = ['', 'SINGLE!', 'DOUBLE!!', 'TRIPLE!!!', 'TETRIS!!!!'];
+            const comboColors = ['', '#4facfe', '#f093fb', '#ff8c00', '#f5576c'];
+            
+            if (cleared > 0) {
+                const comboNotif = document.createElement('div');
+                comboNotif.textContent = comboTexts[cleared];
+                comboNotif.style.cssText = `
+                    position: fixed;
+                    top: 35%;
+                    left: 50%;
+                    transform: translate(-50%, -50%);
+                    font-size: 36px;
+                    font-weight: bold;
+                    color: ${comboColors[cleared]};
+                    z-index: 3000;
+                    opacity: 0;
+                    pointer-events: none;
+                    text-shadow: 0 0 20px ${comboColors[cleared]};
+                `;
+                document.body.appendChild(comboNotif);
+                
+                anime({
+                    targets: comboNotif,
+                    opacity: [0, 1, 0],
+                    translateY: [0, -30],
+                    scale: [0.5, 1.5, 1],
+                    duration: 600,
+                    easing: 'easeOutExpo',
+                    complete: () => {
+                        document.body.removeChild(comboNotif);
+                    }
+                });
+            }
+            
+            // IMMEDIATELY remove lines first (before any animations)
+            linesToClear.sort((a, b) => b - a);
+            linesToClear.forEach(lineY => {
+                board.splice(lineY, 1);
+                board.unshift(Array(COLS).fill(0));
+            });
+            
+            // Update score and level
+            lines += cleared;
+            const oldLevel = level;
+            score += [0, 100, 300, 500, 800][cleared] * level;
+            level = Math.floor(lines / 10) + 1;
+            dropInterval = Math.max(100, 1000 - (level - 1) * 50);
+            
+            // Create particle explosion effect for each cleared line (after clearing)
+            linesToClear.forEach(lineY => {
+                for (let x = 0; x < COLS; x++) {
+                    createParticle(x * BLOCK + BLOCK / 2, lineY * BLOCK + BLOCK / 2);
+                }
+            });
+            
+            // Level up notification
+            if (level > oldLevel) {
+                showLevelUpNotification();
+            }
+        }
+        
+        function createParticle(x, y) {
+            const particle = document.createElement('div');
+            particle.style.cssText = `
+                position: fixed;
+                left: ${canvas.offsetLeft + x}px;
+                top: ${canvas.offsetTop + y}px;
+                width: 6px;
+                height: 6px;
+                background: linear-gradient(135deg, #f093fb, #f5576c);
+                border-radius: 50%;
+                pointer-events: none;
+                z-index: 2500;
+            `;
+            document.body.appendChild(particle);
+            
+            // Random direction for particle
+            const angle = Math.random() * Math.PI * 2;
+            const velocity = 50 + Math.random() * 100;
+            const tx = Math.cos(angle) * velocity;
+            const ty = Math.sin(angle) * velocity;
+            
+            anime({
+                targets: particle,
+                translateX: tx,
+                translateY: ty,
+                scale: [1, 0],
+                opacity: [1, 0],
+                duration: 500 + Math.random() * 300,
+                easing: 'easeOutQuad',
+                complete: () => {
+                    document.body.removeChild(particle);
+                }
+            });
+        }
+        
+        function showLevelUpNotification() {
+            // Create background flash
+            const flash = document.createElement('div');
+            flash.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: linear-gradient(135deg, rgba(240, 147, 251, 0.3), rgba(245, 87, 108, 0.3));
+                z-index: 2900;
+                opacity: 0;
+                pointer-events: none;
+            `;
+            document.body.appendChild(flash);
+            
+            anime({
+                targets: flash,
+                opacity: [0, 0.8, 0],
+                duration: 800,
+                easing: 'easeInOutQuad',
+                complete: () => {
+                    document.body.removeChild(flash);
+                }
+            });
+            
+            // Create a temporary notification element
+            const notification = document.createElement('div');
+            notification.textContent = `LEVEL ${level}`;
+            notification.style.cssText = `
+                position: fixed;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                font-size: 60px;
+                font-weight: bold;
+                color: #fff;
+                background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+                background-clip: text;
+                z-index: 3000;
+                opacity: 0;
+                pointer-events: none;
+                text-shadow: 0 0 30px rgba(245, 87, 108, 1);
+            `;
+            document.body.appendChild(notification);
+            
+            // Animate the notification with bounce
+            anime({
+                targets: notification,
+                opacity: [0, 1, 1, 0],
+                scale: [0.3, 1.3, 1.1, 0.9],
+                rotate: [0, 360],
+                duration: 2500,
+                easing: 'easeOutElastic(1, .5)',
+                complete: () => {
+                    document.body.removeChild(notification);
+                }
+            });
+            
+            // Screen shake effect on canvas
+            anime({
+                targets: canvas,
+                translateX: [
+                    { value: -10, duration: 50 },
+                    { value: 10, duration: 50 },
+                    { value: -8, duration: 50 },
+                    { value: 8, duration: 50 },
+                    { value: -5, duration: 50 },
+                    { value: 5, duration: 50 },
+                    { value: 0, duration: 50 }
+                ],
+                easing: 'easeInOutQuad'
+            });
+            
+            // Create burst particles
+            for (let i = 0; i < 30; i++) {
+                setTimeout(() => {
+                    const centerX = window.innerWidth / 2;
+                    const centerY = window.innerHeight / 2;
+                    createLevelUpParticle(centerX, centerY);
+                }, i * 20);
+            }
+        }
+        
+        function createLevelUpParticle(x, y) {
+            const particle = document.createElement('div');
+            const colors = ['#f093fb', '#f5576c', '#ff8c00', '#4facfe'];
+            const color = colors[Math.floor(Math.random() * colors.length)];
+            
+            particle.style.cssText = `
+                position: fixed;
+                left: ${x}px;
+                top: ${y}px;
+                width: 10px;
+                height: 10px;
+                background: ${color};
+                border-radius: 50%;
+                pointer-events: none;
+                z-index: 2950;
+                box-shadow: 0 0 10px ${color};
+            `;
+            document.body.appendChild(particle);
+            
+            // Random direction for particle
+            const angle = Math.random() * Math.PI * 2;
+            const velocity = 150 + Math.random() * 200;
+            const tx = Math.cos(angle) * velocity;
+            const ty = Math.sin(angle) * velocity;
+            
+            anime({
+                targets: particle,
+                translateX: tx,
+                translateY: ty,
+                scale: [1, 0],
+                opacity: [1, 0],
+                duration: 1000 + Math.random() * 500,
+                easing: 'easeOutCubic',
+                complete: () => {
+                    document.body.removeChild(particle);
+                }
+            });
+        }
+
+        function holdPiece() {
+            if (!canHold) return;
+            canHold = false;
+            
+            if (hold === null) {
+                hold = current.type;
+                newPiece();
+            } else {
+                const temp = hold;
+                hold = current.type;
+                const types = Object.keys(shapes);
+                current = {
+                    shape: shapes[temp],
+                    color: colors[temp],
+                    type: temp,
+                    x: Math.floor(COLS / 2) - Math.floor(shapes[temp][0].length / 2),
+                    y: 0
+                };
+            }
+        }
+
+        function hardDrop() {
+            while (!collide(0, 1)) {
+                current.y++;
+            }
+            merge();
+            clearLines();
+            newPiece();
+        }
+
+        function drawPiece(shape, color, offsetX, offsetY, blockSize) {
+            ctx.fillStyle = color;
+            for (let y = 0; y < shape.length; y++) {
+                for (let x = 0; x < shape[y].length; x++) {
+                    if (shape[y][x]) {
+                        ctx.fillRect(offsetX + x * blockSize, offsetY + y * blockSize, blockSize - 1, blockSize - 1);
+                    }
+                }
+            }
+        }
+
+        function draw() {
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+            ctx.lineWidth = 1;
+            for (let y = 0; y <= ROWS; y++) {
+                ctx.beginPath();
+                ctx.moveTo(0, y * BLOCK);
+                ctx.lineTo(COLS * BLOCK, y * BLOCK);
+                ctx.stroke();
+            }
+            for (let x = 0; x <= COLS; x++) {
+                ctx.beginPath();
+                ctx.moveTo(x * BLOCK, 0);
+                ctx.lineTo(x * BLOCK, ROWS * BLOCK);
+                ctx.stroke();
+            }
+
+            for (let y = 0; y < ROWS; y++) {
+                for (let x = 0; x < COLS; x++) {
+                    if (board[y][x]) {
+                        ctx.fillStyle = board[y][x];
+                        ctx.fillRect(x * BLOCK, y * BLOCK, BLOCK - 1, BLOCK - 1);
+                    }
+                }
+            }
+
+            if (current) {
+                let ghostY = current.y;
+                while (!collide(0, ghostY - current.y + 1)) {
+                    ghostY++;
+                }
+                
+                ctx.strokeStyle = current.color;
+                ctx.lineWidth = 2;
+                for (let y = 0; y < current.shape.length; y++) {
+                    for (let x = 0; x < current.shape[y].length; x++) {
+                        if (current.shape[y][x]) {
+                            ctx.strokeRect((current.x + x) * BLOCK + 1, (ghostY + y) * BLOCK + 1, BLOCK - 3, BLOCK - 3);
+                        }
+                    }
+                }
+
+                ctx.fillStyle = current.color;
+                for (let y = 0; y < current.shape.length; y++) {
+                    for (let x = 0; x < current.shape[y].length; x++) {
+                        if (current.shape[y][x]) {
+                            ctx.fillRect((current.x + x) * BLOCK, (current.y + y) * BLOCK, BLOCK - 1, BLOCK - 1);
+                        }
+                    }
+                }
+            }
+
+            const sideX = COLS * BLOCK + 20;
+            ctx.fillStyle = '#fff';
+            ctx.font = '16px monospace';
+            ctx.textAlign = 'left';
+            
+            ctx.fillText('HOLD (C)', sideX, 30);
+            ctx.strokeStyle = '#333';
+            ctx.strokeRect(sideX, 40, 100, 80);
+            if (hold) {
+                drawPiece(shapes[hold], colors[hold], sideX + 20, 50, 15);
+            }
+
+            ctx.fillText('NEXT', sideX, 150);
+            ctx.strokeRect(sideX, 160, 100, 80);
+            if (next) {
+                drawPiece(shapes[next], colors[next], sideX + 20, 170, 15);
+            }
+
+            ctx.fillText('SCORE: ' + score, sideX, 280);
+            ctx.fillText('LINES: ' + lines, sideX, 310);
+            
+            // Enhanced level display
+            ctx.fillStyle = '#f093fb';
+            ctx.font = 'bold 20px monospace';
+            ctx.fillText('LEVEL: ' + level, sideX, 345);
+            
+            // Level progress bar
+            const linesInLevel = lines % 10;
+            const progressWidth = 140;
+            const progressHeight = 8;
+            
+            // Background bar
+            ctx.fillStyle = '#333';
+            ctx.fillRect(sideX, 355, progressWidth, progressHeight);
+            
+            // Progress fill with gradient
+            const gradient = ctx.createLinearGradient(sideX, 0, sideX + progressWidth, 0);
+            gradient.addColorStop(0, '#f093fb');
+            gradient.addColorStop(1, '#f5576c');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(sideX, 355, (linesInLevel / 10) * progressWidth, progressHeight);
+            
+            // Progress text
+            ctx.fillStyle = '#888';
+            ctx.font = '11px monospace';
+            ctx.fillText(linesInLevel + '/10 to next', sideX, 377);
+            
+            // Speed indicator
+            ctx.fillStyle = '#888';
+            ctx.font = '12px monospace';
+            const speedPercent = Math.round((1000 - dropInterval) / 900 * 100);
+            ctx.fillText('Speed: ' + speedPercent + '%', sideX, 395);
+            
+                ctx.fillStyle = '#fff';
+            ctx.font = '16px monospace';
+            ctx.fillText('HIGH: ' + highScore, sideX, 420);
+        }
+
+        function update(time = 0) {
+            if (!gameStarted) {
+                requestAnimationFrame(update);
+                return;
+            }
+            
+            if (gameOver) {
+                draw();
+                return;
+            }
+
+            const deltaTime = time - dropTime;
+            if (deltaTime > dropInterval) {
+                if (!collide(0, 1)) {
+                    current.y++;
+                } else {
+                    merge();
+                    clearLines();
+                    newPiece();
+                }
+                dropTime = time;
+            }
+
+            draw();
+            requestAnimationFrame(update);
+        }
+
+        function resetGame() {
+            board = Array(ROWS).fill().map(() => Array(COLS).fill(0));
+            score = 0;
+            lines = 0;
+            level = 1;
+            current = null;
+            next = null;
+            hold = null;
+            canHold = true;
+            dropTime = 0;
+            dropInterval = 1000;
+            gameOver = false;
+            gameStarted = false;
+            ammo = 0;
+            gunMode = false;
+            grenadeMode = false;
+            grenades = 0;
+            document.getElementById('ammo-value').textContent = ammo;
+            document.getElementById('grenade-value').textContent = grenades;
+            document.getElementById('gun-overlay').classList.remove('active');
+            document.getElementById('gun-container').classList.remove('active');
+            
+            // Remove game over overlay if it exists
+            const gameOverOverlay = document.getElementById('game-over-overlay');
+            if (gameOverOverlay) {
+                document.body.removeChild(gameOverOverlay);
+            }
+        }
+        
+        function toggleGrenadeMode() {
+            if (!gameStarted || gameOver) return;
+            
+            grenadeMode = !grenadeMode;
+            const gunOverlay = document.getElementById('gun-overlay');
+            const crosshair = document.getElementById('crosshair');
+            
+            if (grenadeMode) {
+                // Disable gun mode if it's active
+                if (gunMode) {
+                    toggleGunMode();
+                }
+                
+                // Show overlay with green crosshair
+                gunOverlay.classList.add('active');
+                crosshair.classList.add('grenade');
+                
+                anime({
+                    targets: '#gun-overlay',
+                    opacity: [0, 1],
+                    duration: 300,
+                    easing: 'easeOutQuad'
+                });
+            } else {
+                crosshair.classList.remove('grenade');
+                anime({
+                    targets: '#gun-overlay',
+                    opacity: [1, 0],
+                    duration: 300,
+                    easing: 'easeOutQuad',
+                    complete: () => {
+                        gunOverlay.classList.remove('active');
+                    }
+                });
+            }
+        }
+        
+        function throwGrenade(targetX, targetY) {
+            if (grenades <= 0) return;
+            
+            // Spend grenade
+            grenades--;
+            document.getElementById('grenade-value').textContent = grenades;
+            
+            // Play fire sound
+            fireSound.currentTime = 0;
+            fireSound.play();
+            
+            // Create grenade visual
+            const grenade = document.createElement('div');
+            grenade.style.cssText = `
+                position: fixed;
+                left: 50%;
+                bottom: 100px;
+                width: 20px;
+                height: 20px;
+                background: radial-gradient(circle, #00ff00, #008800);
+                border-radius: 50%;
+                pointer-events: none;
+                z-index: 2500;
+                box-shadow: 0 0 15px #00ff00;
+            `;
+            document.body.appendChild(grenade);
+            
+            // Animate grenade arc to target
+            anime({
+                targets: grenade,
+                left: targetX + 'px',
+                top: targetY + 'px',
+                translateY: [0, -200, 0],
+                scale: [1, 1.5, 1],
+                duration: 800,
+                easing: 'easeInQuad',
+                complete: () => {
+                    // Remove grenade
+                    document.body.removeChild(grenade);
+                    
+                    // Explode at location
+                    explodeGrenade(targetX, targetY);
+                }
+            });
+        }
+        
+        function explodeGrenade(screenX, screenY) {
+            // Play explode sound
+            explodeSound.currentTime = 0;
+            explodeSound.play();
+            
+            // Convert screen coords to grid coords
+            const rect = canvas.getBoundingClientRect();
+            const gridX = Math.floor((screenX - rect.left) / BLOCK);
+            const gridY = Math.floor((screenY - rect.top) / BLOCK);
+            
+            const explosionRadius = 2; // blocks
+            
+            // Destroy blocks in radius
+            for (let y = -explosionRadius; y <= explosionRadius; y++) {
+                for (let x = -explosionRadius; x <= explosionRadius; x++) {
+                    const checkX = gridX + x;
+                    const checkY = gridY + y;
+                    const distance = Math.sqrt(x * x + y * y);
+                    
+                    if (distance <= explosionRadius &&
+                        checkX >= 0 && checkX < COLS &&
+                        checkY >= 0 && checkY < ROWS &&
+                        board[checkY][checkX] !== 0) {
+                        
+                        board[checkY][checkX] = 0;
+                        
+                        // Create small explosion for each block
+                        setTimeout(() => {
+                            createExplosion(checkX, checkY);
+                        }, distance * 50);
+                    }
+                }
+            }
+            
+            // Large explosion visual
+            const bigExplosion = document.createElement('div');
+            bigExplosion.style.cssText = `
+                position: fixed;
+                left: ${screenX}px;
+                top: ${screenY}px;
+                width: 50px;
+                height: 50px;
+                background: radial-gradient(circle, #ffff00, #ff8c00, #ff4500, transparent);
+                border-radius: 50%;
+                pointer-events: none;
+                z-index: 2600;
+                transform: translate(-50%, -50%);
+            `;
+            document.body.appendChild(bigExplosion);
+            
+            anime({
+                targets: bigExplosion,
+                scale: [0, 8],
+                opacity: [1, 0],
+                duration: 600,
+                easing: 'easeOutExpo',
+                complete: () => {
+                    document.body.removeChild(bigExplosion);
+                }
+            });
+            
+            // Screen shake
+            anime({
+                targets: canvas,
+                translateX: [
+                    { value: -15, duration: 50 },
+                    { value: 15, duration: 50 },
+                    { value: -10, duration: 50 },
+                    { value: 10, duration: 50 },
+                    { value: -5, duration: 50 },
+                    { value: 0, duration: 50 }
+                ],
+                easing: 'easeInOutQuad'
+            });
+        }
+        
+        function toggleGunMode() {
+            if (!gameStarted || gameOver) return;
+            
+            gunMode = !gunMode;
+            const gunOverlay = document.getElementById('gun-overlay');
+            const gunContainer = document.getElementById('gun-container');
+            
+            if (gunMode) {
+                // Disable grenade mode if active
+                if (grenadeMode) {
+                    grenadeMode = false;
+                }
+                
+                // Play cock sound
+                cockSound.currentTime = 0;
+                cockSound.play();
+                
+                // Show gun overlay with red crosshair
+                gunOverlay.classList.add('active');
+                const crosshair = document.getElementById('crosshair');
+                crosshair.style.background = '';
+                anime({
+                    targets: '#gun-overlay',
+                    opacity: [0, 1],
+                    duration: 300,
+                    easing: 'easeOutQuad'
+                });
+                
+                // Slide gun up from bottom
+                gunContainer.classList.add('active');
+                anime({
+                    targets: gunContainer,
+                    bottom: ['-200px', '20px'],
+                    duration: 400,
+                    easing: 'easeOutBack'
+                });
+            } else {
+                // Hide overlay
+                anime({
+                    targets: '#gun-overlay',
+                    opacity: [1, 0],
+                    duration: 300,
+                    easing: 'easeOutQuad',
+                    complete: () => {
+                        gunOverlay.classList.remove('active');
+                    }
+                });
+                
+                // Slide gun down
+                anime({
+                    targets: gunContainer,
+                    bottom: ['20px', '-200px'],
+                    duration: 400,
+                    easing: 'easeInBack',
+                    complete: () => {
+                        gunContainer.classList.remove('active');
+                    }
+                });
+            }
+        }
+        
+        function createSmoke(x, y) {
+            const smoke = document.createElement('div');
+            smoke.style.cssText = `
+                position: fixed;
+                left: ${x}px;
+                top: ${y}px;
+                width: 20px;
+                height: 20px;
+                background: radial-gradient(circle, rgba(150, 150, 150, 0.8), rgba(100, 100, 100, 0));
+                border-radius: 50%;
+                pointer-events: none;
+                z-index: 2050;
+            `;
+            document.body.appendChild(smoke);
+            
+            anime({
+                targets: smoke,
+                translateY: [0, -80],
+                translateX: [0, (Math.random() - 0.5) * 40],
+                scale: [0.5, 2.5],
+                opacity: [0.8, 0],
+                duration: 1000 + Math.random() * 500,
+                easing: 'easeOutQuad',
+                complete: () => {
+                    document.body.removeChild(smoke);
+                }
+            });
+        }
+        
+        function createExplosion(gridX, gridY) {
+            const canvasRect = canvas.getBoundingClientRect();
+            const centerX = canvasRect.left + (gridX * BLOCK) + (BLOCK / 2);
+            const centerY = canvasRect.top + (gridY * BLOCK) + (BLOCK / 2);
+            
+            // Create explosion circle
+            const explosion = document.createElement('div');
+            explosion.style.cssText = `
+                position: fixed;
+                left: ${centerX}px;
+                top: ${centerY}px;
+                width: 10px;
+                height: 10px;
+                background: radial-gradient(circle, #ff8c00, #ff4500, transparent);
+                border-radius: 50%;
+                pointer-events: none;
+                z-index: 2050;
+                transform: translate(-50%, -50%);
+            `;
+            document.body.appendChild(explosion);
+            
+            anime({
+                targets: explosion,
+                scale: [0, 4],
+                opacity: [1, 0],
+                duration: 400,
+                easing: 'easeOutExpo',
+                complete: () => {
+                    document.body.removeChild(explosion);
+                }
+            });
+            
+            // Create debris particles
+            for (let i = 0; i < 15; i++) {
+                const debris = document.createElement('div');
+                const size = 3 + Math.random() * 5;
+                debris.style.cssText = `
+                    position: fixed;
+                    left: ${centerX}px;
+                    top: ${centerY}px;
+                    width: ${size}px;
+                    height: ${size}px;
+                    background: #${Math.random() > 0.5 ? 'ff8c00' : 'ff4500'};
+                    pointer-events: none;
+                    z-index: 2049;
+                    box-shadow: 0 0 5px #ff8c00;
+                `;
+                document.body.appendChild(debris);
+                
+                const angle = (Math.PI * 2 * i) / 15;
+                const velocity = 80 + Math.random() * 60;
+                
+                anime({
+                    targets: debris,
+                    translateX: Math.cos(angle) * velocity,
+                    translateY: Math.sin(angle) * velocity + 50,
+                    scale: [1, 0],
+                    opacity: [1, 0],
+                    rotate: Math.random() * 720,
+                    duration: 600 + Math.random() * 400,
+                    easing: 'easeOutCubic',
+                    complete: () => {
+                        document.body.removeChild(debris);
+                    }
+                });
+            }
+        }
+        
+        function shootBlock(gridX, gridY) {
+            if (ammo <= 0) return;
+            if (gridX < 0 || gridX >= COLS || gridY < 0 || gridY >= ROWS) return;
+            if (board[gridY][gridX] === 0) return;
+            
+            // Play shoot sound
+            shootSound.currentTime = 0;
+            shootSound.play();
+            
+            // Spend ammo
+            ammo--;
+            document.getElementById('ammo-value').textContent = ammo;
+            
+            // Remove block
+            const blockColor = board[gridY][gridX];
+            board[gridY][gridX] = 0;
+            
+            // Create explosion at block location
+            createExplosion(gridX, gridY);
+            
+            // Gun recoil animation
+            const gunContainer = document.getElementById('gun-container');
+            anime({
+                targets: gunContainer,
+                translateY: [0, 10, 0],
+                rotate: [0, -5, 0],
+                duration: 150,
+                easing: 'easeOutQuad'
+            });
+            
+            // Create muzzle flash at gun tip
+            const gunRect = gunContainer.getBoundingClientRect();
+            const gunTipX = gunRect.left + (gunRect.width / 2);
+            const gunTipY = gunRect.top;
+            
+            const muzzleFlash = document.createElement('div');
+            muzzleFlash.style.cssText = `
+                position: fixed;
+                left: ${gunTipX}px;
+                top: ${gunTipY}px;
+                width: 30px;
+                height: 30px;
+                background: radial-gradient(circle, #ffff00, #ff8c00, transparent);
+                border-radius: 50%;
+                pointer-events: none;
+                z-index: 2051;
+                transform: translate(-50%, -50%);
+            `;
+            document.body.appendChild(muzzleFlash);
+            
+            anime({
+                targets: muzzleFlash,
+                scale: [0.5, 2, 0],
+                opacity: [1, 0.8, 0],
+                duration: 150,
+                easing: 'easeOutQuad',
+                complete: () => {
+                    document.body.removeChild(muzzleFlash);
+                }
+            });
+            
+            // Create smoke from gun tip
+            for (let i = 0; i < 5; i++) {
+                setTimeout(() => {
+                    createSmoke(gunTipX, gunTipY);
+                }, i * 50);
+            }
+            
+            // Screen flash at shot location
+            const canvasRect = canvas.getBoundingClientRect();
+            const flashX = canvasRect.left + (gridX * BLOCK) + (BLOCK / 2);
+            const flashY = canvasRect.top + (gridY * BLOCK) + (BLOCK / 2);
+            
+            const flash = document.createElement('div');
+            flash.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: radial-gradient(circle at ${flashX}px ${flashY}px, rgba(255, 140, 0, 0.5), transparent 30%);
+                z-index: 2000;
+                pointer-events: none;
+            `;
+            document.body.appendChild(flash);
+            
+            anime({
+                targets: flash,
+                opacity: [1, 0],
+                duration: 200,
+                easing: 'easeOutQuad',
+                complete: () => {
+                    document.body.removeChild(flash);
+                }
+            });
+        }
+
+        document.addEventListener('keydown', e => {
+            // Allow ESC to return to menu when game over
+            if (e.key === 'Escape') {
+                if (gameOver) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    
+                    // Remove game over overlay immediately
+                    const gameOverOverlay = document.getElementById('game-over-overlay');
+                    if (gameOverOverlay) {
+                        document.body.removeChild(gameOverOverlay);
+                    }
+                    
+                    resetGame();
+                    menuOverlay.style.display = 'flex';
+                    highScoreDisplay.textContent = highScore;
+                    
+                    // Reset menu elements opacity before animating
+                    document.querySelector('.menu-title').style.opacity = '0';
+                    document.querySelector('.menu-subtitle').style.opacity = '0';
+                    document.querySelectorAll('.menu-button').forEach(btn => {
+                        btn.style.opacity = '0';
+                    });
+                    
+                    animateMenuEntrance();
+                    return;
+                } else if (gunMode) {
+                    toggleGunMode();
+                    return;
+                } else if (grenadeMode) {
+                    toggleGrenadeMode();
+                    return;
+                }
+            }
+            
+            // Toggle gun mode with X key
+            if (e.key === 'x' || e.key === 'X') {
+                toggleGunMode();
+                return;
+            }
+            
+            // Toggle grenade mode with Z key
+            if (e.key === 'z' || e.key === 'Z') {
+                toggleGrenadeMode();
+                return;
+            }
+            
+            if (!gameStarted || gameOver) return;
+            
+            // Disable normal controls when in gun or grenade mode
+            if (gunMode || grenadeMode) return;
+            
+            if (e.key === 'ArrowLeft' && !collide(-1, 0)) {
+                current.x--;
+            } else if (e.key === 'ArrowRight' && !collide(1, 0)) {
+                current.x++;
+            } else if (e.key === 'ArrowDown' && !collide(0, 1)) {
+                current.y++;
+                dropTime = performance.now();
+            } else if (e.key === 'ArrowUp') {
+                const rotated = rotate(current.shape, 1);
+                // Try wall kicks: check multiple offset positions
+                const kicks = [
+                    [0, 0],   // no offset (original position)
+                    [-1, 0],  // left
+                    [1, 0],   // right
+                    [-2, 0],  // left 2
+                    [2, 0],   // right 2
+                    [0, -1],  // up
+                    [-1, -1], // left up
+                    [1, -1]   // right up
+                ];
+                
+                for (let [dx, dy] of kicks) {
+                    if (!collide(dx, dy, rotated)) {
+                    current.shape = rotated;
+                        current.x += dx;
+                        current.y += dy;
+                        break;
+                    }
+                }
+            } else if (e.key === ' ') {
+                e.preventDefault();
+                hardDrop();
+            } else if (e.key === 'c' || e.key === 'C') {
+                holdPiece();
+            }
+            draw();
+        });
+
+        // Mouse event handlers for gun/grenade mode
+        document.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+            
+            if (gunMode || grenadeMode) {
+                const crosshair = document.getElementById('crosshair');
+                crosshair.style.left = mouseX + 'px';
+                crosshair.style.top = mouseY + 'px';
+            }
+        });
+        
+        document.getElementById('gun-overlay').addEventListener('click', (e) => {
+            if (gunMode) {
+                // Convert mouse position to grid coordinates
+                const rect = canvas.getBoundingClientRect();
+                const canvasX = e.clientX - rect.left;
+                const canvasY = e.clientY - rect.top;
+                
+                const gridX = Math.floor(canvasX / BLOCK);
+                const gridY = Math.floor(canvasY / BLOCK);
+                
+                shootBlock(gridX, gridY);
+            } else if (grenadeMode) {
+                // Throw grenade to click location
+                throwGrenade(e.clientX, e.clientY);
+            }
+        });
+
+        // Menu button handlers
+        const menuOverlay = document.getElementById('menu-overlay');
+        const settingsModal = document.getElementById('settings-modal');
+        const playButton = document.getElementById('play-button');
+        const settingsButton = document.getElementById('settings-button');
+        const quitButton = document.getElementById('quit-button');
+        const closeSettingsButton = document.getElementById('close-settings');
+        const highScoreDisplay = document.getElementById('highscore-display');
+        
+        // Initialize highscore display
+        highScoreDisplay.textContent = highScore;
+        
+        // Animate menu entrance on load
+        function animateMenuEntrance() {
+            // Title animation
+            anime({
+                targets: '.menu-title',
+                translateY: [-50, 0],
+                opacity: [0, 1],
+                duration: 1200,
+                easing: 'easeOutExpo'
+            });
+            
+            // Subtitle animation
+            anime({
+                targets: '.menu-subtitle',
+                translateY: [-30, 0],
+                opacity: [0, 1],
+                duration: 1000,
+                delay: 200,
+                easing: 'easeOutExpo'
+            });
+            
+            // Buttons animation
+            anime({
+                targets: '.menu-button',
+                translateX: [-100, 0],
+                opacity: [0, 1],
+                duration: 800,
+                delay: anime.stagger(100, {start: 400}),
+                easing: 'easeOutExpo'
+            });
+        }
+        
+        // Animate high score on page load
+        anime({
+            targets: '.highscore-container',
+            scale: [0, 1],
+            opacity: [0, 1],
+            duration: 800,
+            delay: 200,
+            easing: 'easeOutElastic(1, .8)'
+        });
+        
+        animateMenuEntrance();
+        
+        playButton.addEventListener('click', () => {
+            // Animate menu exit
+            anime({
+                targets: '.menu-container',
+                scale: [1, 0.8],
+                opacity: [1, 0],
+                duration: 500,
+                easing: 'easeInExpo',
+                complete: () => {
+                    menuOverlay.style.display = 'none';
+                    gameStarted = true;
+        newPiece();
+                    dropTime = performance.now();
+                }
+            });
+        });
+        
+        settingsButton.addEventListener('click', () => {
+            settingsModal.style.display = 'flex';
+            
+            // Animate settings modal entrance
+            anime({
+                targets: '.settings-container',
+                scale: [0.7, 1],
+                opacity: [0, 1],
+                duration: 500,
+                easing: 'easeOutElastic(1, .6)'
+            });
+            
+            // Animate control items
+            anime({
+                targets: '.control-item',
+                translateX: [-30, 0],
+                opacity: [0, 1],
+                duration: 600,
+                delay: anime.stagger(50, {start: 200}),
+                easing: 'easeOutExpo'
+            });
+        });
+        
+        closeSettingsButton.addEventListener('click', () => {
+            // Animate settings modal exit
+            anime({
+                targets: '.settings-container',
+                scale: [1, 0.7],
+                opacity: [1, 0],
+                duration: 300,
+                easing: 'easeInExpo',
+                complete: () => {
+                    settingsModal.style.display = 'none';
+                    // Reset control items opacity for next opening
+                    document.querySelectorAll('.control-item').forEach(item => {
+                        item.style.opacity = '0';
+                    });
+                }
+            });
+        });
+        
+        quitButton.addEventListener('click', () => {
+            if (confirm('Are you sure you want to quit?')) {
+                window.close();
+                // If window.close() doesn't work (only works for windows opened by script)
+                // Show a message instead
+                setTimeout(() => {
+                    document.body.innerHTML = '<div style="display: flex; justify-content: center; align-items: center; height: 100vh; color: white; font-size: 24px; text-align: center;">Thanks for playing!<br>You can close this tab now.</div>';
+                }, 100);
+            }
+        });
+        
+        // Add button hover animations
+        const buttons = document.querySelectorAll('.menu-button');
+        buttons.forEach(button => {
+            button.addEventListener('mouseenter', function() {
+                anime({
+                    targets: this,
+                    scale: 1.05,
+                    duration: 300,
+                    easing: 'easeOutQuad'
+                });
+            });
+            
+            button.addEventListener('mouseleave', function() {
+                anime({
+                    targets: this,
+                    scale: 1,
+                    duration: 300,
+                    easing: 'easeOutQuad'
+                });
+            });
+            
+            button.addEventListener('click', function() {
+                anime({
+                    targets: this,
+                    scale: [1.05, 0.95, 1],
+                    duration: 400,
+                    easing: 'easeOutElastic(1, .5)'
+                });
+            });
+        });
+        
+        // Animate highscore pulsing effect (always visible now)
+        setInterval(() => {
+            anime({
+                targets: '.highscore-value',
+                scale: [1, 1.1, 1],
+                duration: 1500,
+                easing: 'easeInOutQuad'
+            });
+        }, 3000);
+        
+        // Start the animation loop (game logic won't run until gameStarted is true)
+        update();
+    </script>
+</body>
+</html>
